@@ -1,8 +1,10 @@
 import { downloadCsv, getMeta } from "./api.js";
 import { initControls, renderControls } from "./controls.js";
 import { renderCharts } from "./charts.js";
+import { downloadPng } from "./export_png.js";
 import { renderPanels, renderStatus } from "./panels.js";
 import { addReceptor, renderReceptors } from "./receptors.js";
+import { initScene, renderScene, setLayerVisible } from "./scene3d.js";
 import { requestBody, state, subscribe, update } from "./state.js";
 
 // Starting receptors (synthetic): 1 km and 3 km downwind of the default source, one off-axis.
@@ -15,12 +17,15 @@ const START_RECEPTORS = [
 async function main() {
   state.meta = await getMeta();
   state.scenario = { ...state.meta.defaults, receptors: START_RECEPTORS };
+  state.views.include_fields = true;
   initControls();
+  initScene();
   subscribe(renderStatus);
   subscribe(renderControls);
   subscribe(renderPanels);
   subscribe(renderCharts);
   subscribe(renderReceptors);
+  subscribe(renderScene);
 
   document.getElementById("add-receptor").addEventListener("click", () => addReceptor());
   for (const btn of document.querySelectorAll("[data-export]")) {
@@ -29,6 +34,13 @@ async function main() {
       try { await downloadCsv(btn.dataset.export, requestBody()); } catch (e) { alert(e.message); }
     });
   }
+  for (const box of document.querySelectorAll("[data-layer]")) {
+    box.addEventListener("change", () => setLayerVisible(box.dataset.layer, box.checked));
+  }
+  document.getElementById("export-png").addEventListener("click", () => {
+    if (state.stale) return alert("Wait for the results to update before exporting.");
+    downloadPng();
+  });
   update();
 }
 

@@ -6,6 +6,10 @@
   <title>Radionuclide Plume Sandbox</title>
   <link rel="stylesheet" href="css/app.css">
   <script src="vendor/plotly/plotly.min.js"></script>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/three.module.js",
+                   "three/addons/": "./vendor/three/addons/" } }
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -101,6 +105,34 @@
       <div class="statusbar" id="statusbar" role="status" aria-live="polite"></div>
       <div id="warnings"></div>
 
+      <section class="panel scene-panel" aria-labelledby="scene-h">
+        <div class="panel-head">
+          <h2 id="scene-h">3D sandbox (10 km &times; 10 km, flat terrain)</h2>
+          <div class="actions" role="group" aria-label="Click mode">
+            <button type="button" data-mode="orbit" aria-pressed="true">Orbit / drag markers</button>
+            <button type="button" data-mode="source" aria-pressed="false">Click to place source</button>
+            <button type="button" data-mode="receptor" aria-pressed="false">Click to add receptor</button>
+            <span class="sep"></span>
+            <button type="button" id="export-png">Export 3D view PNG</button>
+          </div>
+        </div>
+        <div class="actions layer-toggles" role="group" aria-label="Layers">
+          <span>Show:</span>
+          <label class="check"><input type="checkbox" data-layer="heatmap" checked> ground heatmap</label>
+          <label class="check"><input type="checkbox" data-layer="isosurfaces" checked> isosurfaces</label>
+          <label class="check"><input type="checkbox" data-layer="contours" checked> dose contours</label>
+        </div>
+        <div class="scene-wrap">
+          <div id="scene" class="scene">
+            <div id="scene-overlay" class="scene-overlay" hidden></div>
+          </div>
+          <aside id="scene-legend" class="scene-legend" aria-label="3D view legend"></aside>
+        </div>
+        <p class="hint">Drag to rotate, scroll to zoom, right-drag to pan. Drag the source or a
+          receptor to move it. All fields shown are computed by the Python model for the current
+          inputs; the view draws flat ground only and the physics has no terrain or building effects.</p>
+      </section>
+
       <section class="charts" aria-label="Linked charts">
         <figure class="chart"><div id="chart-conc"></div><figcaption id="cap-conc"></figcaption></figure>
         <figure class="chart"><div id="chart-dose"></div><figcaption id="cap-dose"></figcaption></figure>
@@ -140,8 +172,8 @@
         <h2 id="assumptions-h">Assumptions and limits</h2>
         <ul class="limits">
           <li>Steady-state Gaussian plume; uniform wind speed and direction.</li>
-          <li>Flat terrain. Any buildings or hills in the 3D view are decorative only: the physics
-            includes no terrain, building or obstacle effects.</li>
+          <li>Flat terrain. The physics includes no terrain, building or obstacle effects (the 3D
+            view draws flat ground only).</li>
           <li>Briggs (1973) dispersion widths, supported only for 100 m &le; x &le; 10 km; outside
             that range results are shown as unavailable, not zero. An urban parameterisation is
             not evidence of validity for Singapore.</li>

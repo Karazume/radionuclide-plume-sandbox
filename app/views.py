@@ -74,7 +74,7 @@ def receptor_view(s: Scenario) -> list[dict]:
 def compute(req: ScenarioRequest) -> dict:
     s = req.scenario.to_core()
     h = req.views.sampling_height_m
-    return {
+    out = {
         "request_id": req.request_id,
         "scenario": req.scenario.model_dump(),
         "assumptions": _clean_row(scenario.assumptions(s)),
@@ -83,6 +83,11 @@ def compute(req: ScenarioRequest) -> dict:
         "crosswind": crosswind_view(s, req.views.crosswind_x_m, h),
         "receptors": receptor_view(s),
     }
+    if req.views.include_fields:
+        from .fields import compute_fields  # imports contourpy / scikit-image only when needed
+
+        out["fields"] = compute_fields(s)
+    return out
 
 
 def meta() -> dict:

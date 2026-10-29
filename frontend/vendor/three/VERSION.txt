@@ -1,0 +1,1 @@
+three 0.186.1 (npm): build/three.module.js, build/three.core.js, examples/jsm/controls/OrbitControls.js. MIT licence. Unmodified.

@@ -42,6 +42,7 @@ class ViewsIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     sampling_height_m: float = 0.0  # height of the centreline and crosswind profiles
     crosswind_x_m: float = 1000.0  # downwind distance of the crosswind profile
+    include_fields: bool = False  # ground grid, dose contours and isosurfaces for the 3D view
 
 
 class ScenarioRequest(BaseModel):
