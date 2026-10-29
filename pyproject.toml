@@ -33,3 +33,7 @@ src = ["src", "app", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# The notebook sets sys.path before importing local packages and uses compact plotting lines.
+"notebooks/*.ipynb" = ["E402", "E702"]

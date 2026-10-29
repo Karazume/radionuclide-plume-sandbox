@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radionuclide Plume Sandbox</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="vendor/plotly/plotly.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Radionuclide Plume Sandbox</h1>
+      <p class="tagline">Steady-state Gaussian plume &middot; transit decay &middot; inhalation dose</p>
+    </div>
+    <p class="disclaimer">Educational demonstration; not a regulatory-grade assessment or emergency-planning tool.</p>
+  </header>
+
+  <div class="layout">
+    <aside class="controls" aria-label="Scenario controls">
+      <form id="controls" autocomplete="off" novalidate>
+        <fieldset>
+          <legend>Release</legend>
+          <label>Nuclide
+            <select data-field="nuclide" id="nuclide"></select>
+          </label>
+          <label>Chemical / physical form
+            <select data-field="form" id="form"></select>
+          </label>
+          <p class="hint" id="coefficient-hint"></p>
+          <label>Release rate Q (Bq/s)
+            <input data-field="release_rate_bq_s" data-type="number" inputmode="decimal">
+          </label>
+          <label>Release height H (m)
+            <input data-field="release_height_m" data-type="number" inputmode="decimal">
+          </label>
+          <div class="pair">
+            <label>Source east (m)
+              <input data-field="source_east_m" data-type="number" inputmode="decimal">
+            </label>
+            <label>Source north (m)
+              <input data-field="source_north_m" data-type="number" inputmode="decimal">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Weather</legend>
+          <label>Wind speed u (m/s)
+            <input data-field="wind_speed_m_s" data-type="number" inputmode="decimal">
+          </label>
+          <label>Wind from (&deg; clockwise from north)
+            <input data-field="wind_from_deg" data-type="number" inputmode="decimal">
+          </label>
+          <p class="hint" id="wind-hint"></p>
+          <div class="pair">
+            <label>Stability class
+              <select data-field="stability" id="stability"></select>
+            </label>
+            <label>Setting
+              <select data-field="setting" id="setting"></select>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Exposure and dose</legend>
+          <label>Exposure duration T: <output id="duration-out"></output>
+            <input type="range" id="duration" min="0" max="1000" step="1">
+          </label>
+          <p class="hint">Time spent in an already established steady-state plume. If you read this
+            as release duration, it assumes the receptor is exposed for the whole release; plume
+            arrival, start-up and shutdown are not modelled.</p>
+          <label class="check">
+            <input type="checkbox" id="breathing-default" checked>
+            ICRP reference adult breathing rate (22 m&sup3;/day)
+          </label>
+          <label>Breathing rate (m&sup3;/s)
+            <input id="breathing-rate" data-type="number" inputmode="decimal" disabled>
+          </label>
+          <p class="hint" id="breathing-hint"></p>
+          <label class="check">
+            <input type="checkbox" data-field="transit_decay" data-type="bool">
+            Radioactive decay during transit
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Profiles</legend>
+          <label>Sampling height for profiles (m)
+            <input data-view="sampling_height_m" data-type="number" inputmode="decimal">
+          </label>
+          <label>Crosswind profile at x = <output id="crosswind-out"></output>
+            <input type="range" data-view="crosswind_x_m" data-type="number" min="100" max="10000" step="50">
+          </label>
+        </fieldset>
+      </form>
+    </aside>
+
+    <main>
+      <div class="statusbar" id="statusbar" role="status" aria-live="polite"></div>
+      <div id="warnings"></div>
+
+      <section class="charts" aria-label="Linked charts">
+        <figure class="chart"><div id="chart-conc"></div><figcaption id="cap-conc"></figcaption></figure>
+        <figure class="chart"><div id="chart-dose"></div><figcaption id="cap-dose"></figcaption></figure>
+        <figure class="chart"><div id="chart-cross"></div><figcaption id="cap-cross"></figcaption></figure>
+      </section>
+
+      <section class="panel" aria-labelledby="receptors-h">
+        <div class="panel-head">
+          <h2 id="receptors-h">Receptors</h2>
+          <div class="actions">
+            <button type="button" id="add-receptor">Add receptor</button>
+            <span class="sep"></span>
+            <span>Export CSV:</span>
+            <button type="button" data-export="receptors">receptors</button>
+            <button type="button" data-export="centreline">centreline</button>
+            <button type="button" data-export="crosswind">crosswind</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="receptor-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>East (m)</th><th>North (m)</th><th>Height (m)</th>
+                <th title="Distance along the plume travel direction">Downwind x (m)</th>
+                <th title="Positive to the left of the travel direction">Crosswind y (m)</th>
+                <th title="Straight-line horizontal distance from the source">Horizontal distance (m)</th>
+                <th>C (Bq/m&sup3;)</th><th>Dose (mSv)</th><th>Pathway</th><th>Status</th><th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="hint" id="receptor-note"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="assumptions-h">
+        <h2 id="assumptions-h">Assumptions and limits</h2>
+        <ul class="limits">
+          <li>Steady-state Gaussian plume; uniform wind speed and direction.</li>
+          <li>Flat terrain. Any buildings or hills in the 3D view are decorative only: the physics
+            includes no terrain, building or obstacle effects.</li>
+          <li>Briggs (1973) dispersion widths, supported only for 100 m &le; x &le; 10 km; outside
+            that range results are shown as unavailable, not zero. An urban parameterisation is
+            not evidence of validity for Singapore.</li>
+          <li>Release height is the effective height (no plume rise). No deposition, washout,
+            progeny transport, cloudshine or groundshine.</li>
+          <li>Dose is committed effective dose from inhalation only, for an adult member of the
+            public: most of it is received after the exposure, over 50 years.</li>
+          <li>Dose levels drawn on charts (0.01, 0.1, 1 mSv) are illustrative display levels, not
+            official safety boundaries.</li>
+        </ul>
+        <dl class="assumptions" id="assumptions"></dl>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    Independent portfolio project, not endorsed or validated by NUS, SNRSI or any other
+    organisation. Sources: REFERENCES.md. Checks: VALIDATION.md.
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+plotly.js-dist-min 4.1.2 (npm), MIT licence. Unmodified.
