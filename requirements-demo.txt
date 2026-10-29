@@ -1,0 +1,5 @@
+# Only needed to regenerate the README screenshots and GIF (scripts/capture_demo.py).
+# Uses an installed Chrome or Edge; no browser download is required.
+playwright==1.64.0
+greenlet==3.5.6
+pyee==14.0.0

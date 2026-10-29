@@ -9,7 +9,74 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import base64  # noqa: E402
+
+import numpy as np  # noqa: E402
+from app.fields import compute_fields  # noqa: E402
 from validation.report import comparisons, sanity_checks, to_markdown  # noqa: E402
+
+from plume_sandbox import Scenario, geometry, scenario  # noqa: E402
+
+
+def _dec(s, dtype="<f4"):
+    return np.frombuffer(base64.b64decode(s), dtype=dtype).astype(float)
+
+
+def interface_section() -> str:
+    """How closely the displayed fields follow the core, for the default synthetic scenario."""
+    s = Scenario()
+    f = compute_fields(s)
+    _, _, res = scenario.ground_grid(s)
+    grid = _dec(f["ground"]["concentration_bq_m3"]).reshape(res.concentration_bq_m3.shape)
+    # float32 cannot represent values below ~1e-38; those far-tail cells arrive as 0.
+    tiny = float(np.finfo(np.float32).tiny)
+    ok = np.isfinite(res.concentration_bq_m3) & (res.concentration_bq_m3 > tiny)
+    grid_err = np.max(np.abs(grid[ok] / res.concentration_bq_m3[ok] - 1.0))
+    underflow = int(np.count_nonzero((res.concentration_bq_m3 > 0) & ~ok))
+    lines = [
+        "## Interface agreement",
+        "",
+        "Checked by `tests/api/`. Values the API returns and the CSV files contain are identical "
+        "to the core's (exact float equality in the tests). The 3D view's ground grid is sent as "
+        f"float32: largest relative difference from the core {grid_err:.1e} for values above "
+        f"the float32 range limit ({tiny:.1e} Bq/m3); {underflow} far-tail cells below that limit "
+        "arrive as 0 and are drawn transparent, as they are far below the colour scale anyway.",
+        "",
+        "Display geometry is interpolated, so it is checked against the core by evaluating the "
+        "model at each vertex (default synthetic scenario):",
+        "",
+        "| Geometry | Level | Vertices | Median rel. error | 95th percentile |",
+        "|---|---|---|---|---|",
+    ]
+    for c in f["dose_contours"]:
+        if not c["lines"]:
+            lines.append(f"| dose contour | {c['level_msv']} mSv | not reached | - | - |")
+            continue
+        xy = np.concatenate([_dec(line).reshape(-1, 2) for line in c["lines"]])
+        x, _ = geometry.to_wind_frame(xy[:, 0], xy[:, 1], s.source_east_m, s.source_north_m,
+                                      s.wind_from_deg)
+        for label, mask in (("all", np.ones(len(xy), bool)), ("x >= 1 km", x >= 1000.0)):
+            if not mask.any():
+                continue
+            d = scenario.evaluate_map(s, xy[mask, 0], xy[mask, 1], 0.0).dose_sv * 1e3
+            e = np.abs(d / c["level_msv"] - 1.0)
+            lines.append(f"| dose contour ({label}) | {c['level_msv']} mSv | {mask.sum()} | "
+                         f"{np.median(e):.1%} | {np.percentile(e, 95):.1%} |")
+    for sfc in f["isosurfaces"]["surfaces"]:
+        v = _dec(sfc["vertices"]).reshape(-1, 3)
+        cc = scenario.evaluate_map(s, v[:, 0], v[:, 1], v[:, 2]).concentration_bq_m3
+        e = np.abs(cc / sfc["level_bq_m3"] - 1.0)
+        e = e[np.isfinite(e)]
+        lines.append(f"| isosurface | {sfc['fraction_of_peak']:.1%} of peak | {len(v)} | "
+                     f"{np.median(e):.1%} | {np.percentile(e, 95):.1%} |")
+    lines += [
+        "",
+        "Dose contours are interpolated on the 50 m ground grid. Close to the source the plume "
+        "is narrower than a grid cell (sigma_y is about 8 m at 100 m for class D rural), so "
+        "contour positions there are approximate. Receptor values and the 2D profiles are exact "
+        "point evaluations and do not have this error.",
+    ]
+    return "\n".join(lines)
 
 HEADER = """# Validation
 
@@ -49,7 +116,7 @@ def main() -> int:
         f"(including documented discrepancies), {sum(s.passed for s in checks)}/{len(checks)} "
         "sanity checks passed."
     )
-    text = HEADER + summary + "\n\n" + to_markdown() + "\n"
+    text = HEADER + summary + "\n\n" + to_markdown() + "\n\n" + interface_section() + "\n"
     (ROOT / "VALIDATION.md").write_text(text, encoding="utf-8")
     if failed:
         print("FAILED:", ", ".join(failed))

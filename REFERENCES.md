@@ -39,6 +39,19 @@ from a rendered page image); **design choice** = chosen for this project and lab
 | Near-source caution | "concentrations at receptors less than 100m from a source may be suspect" | consistent with the 100 m lower limit | `ISC3-V2-1999` p. 1-16 | Stated for the urban Briggs functions | verified |
 | Minimum wind speed | "The stack height wind speed, us, is not allowed to be less than 1.0 m/s." | inputs below 1.0 m/s rejected | `ISC3-V2-1999` p. 1-5 | ISC3 raises lower speeds to 1.0 m/s; this package rejects them instead | verified (rule); handling is a design choice |
 
+## Software (not scientific sources)
+
+| Component | Version | Licence | Use |
+|---|---|---|---|
+| NumPy | 2.5.4 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 (package metadata) | numerical core |
+| FastAPI / Starlette / Uvicorn | 0.143.0 / 1.10.0 / 0.54.0 | MIT / BSD-3-Clause / BSD-3-Clause | HTTP API |
+| contourpy | 1.4.0 | BSD-3-Clause | dose contour lines from the ground grid |
+| scikit-image | 0.26.0 | BSD (OSI-approved BSD licence, per package metadata) | marching-cubes isosurfaces |
+| three.js | 0.186.1 (vendored) | MIT | 3D rendering |
+| plotly.js | 4.1.2 (vendored) | MIT | 2D charts |
+
+Exact versions of every Python package are pinned in `requirements-lock.txt`.
+
 ## Discrepancies and open items
 
 1. **Urban E–F σz.** `HANNA-1982` Table 4.5 prints `0.08x(1 + 0.00015x)^-1/2`; `ISC3-V2-1999`

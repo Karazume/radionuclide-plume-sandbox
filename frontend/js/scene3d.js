@@ -313,6 +313,8 @@ export function legendModel() {
       colour: CONTOUR_COLOURS[c.level_msv],
       text: `${c.level_msv} mSv${c.reached ? "" : " — not reached"}`,
     })),
+    isoNote: "Isosurfaces cover the full supported range (100 m to 10 km downwind) and may " +
+      "extend past the ground grid. Levels rescale with each scenario's peak.",
     terrain: "Flat terrain; no buildings or obstacles in the physics. Grid: 1 km. No vertical exaggeration.",
   };
 }
@@ -330,6 +332,7 @@ function renderLegend() {
     <div class="lg-note">${m.heatNote}</div>
     <div class="lg-title">Isosurfaces (3D concentration)</div>
     ${m.iso.map((i) => `<div class="lg-row"><span class="sw" style="background:${i.colour}"></span>${i.text}</div>`).join("")}
+    <div class="lg-note">${m.isoNote}</div>
     <div class="lg-title">${m.contourTitle}</div>
     ${m.contours.map((c) => `<div class="lg-row"><span class="ln" style="background:${c.colour}"></span>${c.text}</div>`).join("")}
     <div class="lg-note">${m.terrain}</div>`;

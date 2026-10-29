@@ -24,7 +24,7 @@ export function composePng() {
   const legendW = 420, pad = 16, headerH = 64, footerH = 40;
   const out = document.createElement("canvas");
   out.width = view.width + legendW;
-  out.height = Math.max(view.height, 640) + headerH + footerH;
+  out.height = Math.max(view.height, 560) + headerH + footerH;
   const ctx = out.getContext("2d");
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, out.width, out.height);
@@ -73,7 +73,7 @@ export function composePng() {
     ctx.fillText(i.text, x + 24, y + 12);
     y += 18;
   }
-  y += 6;
+  note(m.isoNote);
   title(m.contourTitle);
   for (const c of m.contours) {
     ctx.fillStyle = c.colour;
