@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools==84.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "radionuclide-plume-sandbox"
+version = "0.1.0"
+description = "Educational steady-state Gaussian-plume model for radionuclide dispersion, transit decay and inhalation dose, with traceable scientific sources."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Karman" }]
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+# Exact, tested versions are pinned in requirements-lock.txt.
+app = ["fastapi", "uvicorn", "contourpy", "scikit-image"]
+dev = ["pytest", "httpx", "ruff"]
+notebook = ["nbconvert", "ipykernel", "matplotlib"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
